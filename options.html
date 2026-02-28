@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Command Center — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-icon">⌕</span>
+        <span class="logo-text">Command Center</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item active" data-tab="editor">Custom Commands</li>
+        <li class="nav-item" data-tab="defaults">Built-in Commands</li>
+        <li class="nav-item" data-tab="help">DSL Reference</li>
+      </ul>
+      <div class="sidebar-footer">
+        <span class="shortcut-hint">
+          <kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd> opens palette
+        </span>
+      </div>
+    </nav>
+
+    <!-- Main content -->
+    <main class="main">
+
+      <!-- ── EDITOR TAB ── -->
+      <section class="tab active" id="tab-editor">
+        <div class="tab-header">
+          <div>
+            <h1>Custom Commands</h1>
+            <p class="subtitle">Write your own commands using the DSL below. They appear first in the palette.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btn-reset">Reset to example</button>
+            <button class="btn btn-primary" id="btn-save">Save</button>
+          </div>
+        </div>
+
+        <div class="editor-container">
+          <div class="editor-wrap">
+            <div class="editor-toolbar">
+              <span class="toolbar-label">commands.txt</span>
+              <span class="toolbar-stats" id="toolbar-stats"></span>
+            </div>
+            <textarea
+              id="dsl-editor"
+              class="dsl-editor"
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              placeholder="Start writing commands…"
+            ></textarea>
+          </div>
+
+          <aside class="quick-ref">
+            <h3>Quick Reference</h3>
+            <dl>
+              <dt><code>[hostname]</code></dt>
+              <dd>Section for a specific site. Use <code>[*]</code> for all pages.</dd>
+
+              <dt><code>Name = https://…</code></dt>
+              <dd>Navigate to URL in the current tab.</dd>
+
+              <dt><code>Name = newtab: https://…</code></dt>
+              <dd>Open URL in a new tab.</dd>
+
+              <dt><code>Name = js: &lt;code&gt;</code></dt>
+              <dd>Run JavaScript on the page.</dd>
+
+              <dt><code>{input}</code></dt>
+              <dd>In a URL, prompts the user to type a value first. Perfect for search commands.</dd>
+
+              <dt><code>Name = URL | Prompt text</code></dt>
+              <dd>Custom text shown in the input field when prompting.</dd>
+
+              <dt><code># comment</code></dt>
+              <dd>Lines starting with <code>#</code> are ignored.</dd>
+            </dl>
+
+            <div class="quick-ref-divider"></div>
+
+            <h3>Examples</h3>
+            <pre class="code-example">[bilibili.com]
+My Space  = https://space.bilibili.com/12345
+Search    = https://search.bilibili.com/all?keyword={input} | Search Bilibili…
+
+[github.com]
+My PRs    = https://github.com/pulls
+New Repo  = https://github.com/new
+Search    = https://github.com/search?q={input}
+
+[*]
+Scroll Up = js: window.scrollTo({top:0,behavior:'smooth'})
+Dark Mode = js: document.documentElement.classList.toggle('dark')</pre>
+          </aside>
+        </div>
+
+        <div id="save-status" class="save-status" aria-live="polite"></div>
+      </section>
+
+      <!-- ── DEFAULTS TAB ── -->
+      <section class="tab" id="tab-defaults">
+        <div class="tab-header">
+          <div>
+            <h1>Built-in Commands</h1>
+            <p class="subtitle">These commands are always available (site-specific ones only show on matching pages).</p>
+          </div>
+          <input type="text" id="defaults-search" class="search-box" placeholder="Filter commands…">
+        </div>
+
+        <div id="defaults-list" class="defaults-list"></div>
+      </section>
+
+      <!-- ── HELP TAB ── -->
+      <section class="tab" id="tab-help">
+        <div class="tab-header">
+          <div>
+            <h1>DSL Reference</h1>
+            <p class="subtitle">Full documentation for the command definition language.</p>
+          </div>
+        </div>
+
+        <article class="help-content">
+          <h2>Overview</h2>
+          <p>The DSL is a plain-text file divided into sections. Each section targets a specific website (or all sites). Commands inside a section are only shown when you're on a matching page.</p>
+
+          <h2>Section headers</h2>
+          <pre class="code-example">[github.com]   # matches any URL whose hostname contains "github.com"
+[*]            # matches every page</pre>
+
+          <h2>Command types</h2>
+          <table class="ref-table">
+            <thead><tr><th>Type</th><th>Syntax</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>URL navigation</td>
+                <td><code>Name = https://example.com</code></td>
+                <td>Navigate the current tab to the URL.</td>
+              </tr>
+              <tr>
+                <td>New tab</td>
+                <td><code>Name = newtab: https://example.com</code></td>
+                <td>Open the URL in a new tab.</td>
+              </tr>
+              <tr>
+                <td>JavaScript</td>
+                <td><code>Name = js: &lt;code&gt;</code></td>
+                <td>Execute JavaScript on the current page.</td>
+              </tr>
+              <tr>
+                <td>Template</td>
+                <td><code>Name = https://…?q={input}</code></td>
+                <td>Prompt for input, then substitute <code>{input}</code> in the URL.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2>Input prompts</h2>
+          <p>Any URL or JS command containing <code>{input}</code> will switch the palette to "input mode" when selected. The user types a value and presses Enter.</p>
+          <p>Add a custom prompt label after a pipe character:</p>
+          <pre class="code-example">Search Docs = https://docs.example.com/search?q={input} | Search the docs…</pre>
+
+          <h2>JavaScript tips</h2>
+          <pre class="code-example"># Simple one-liners
+Scroll Top  = js: window.scrollTo({top:0,behavior:'smooth'})
+Copy URL    = js: navigator.clipboard.writeText(location.href)
+
+# Multiple statements (use semicolons)
+Big Text    = js: document.body.style.fontSize='20px'; document.body.style.lineHeight='1.8'
+
+# {input} also works in JS
+Alert       = js: alert('{input}') | Message to show</pre>
+
+          <h2>Complete example</h2>
+          <pre class="code-example"># ── Site-specific ──────────────────────────────────────
+[bilibili.com]
+My Space      = https://space.bilibili.com/YOUR_UID
+Dynamic Feed  = https://t.bilibili.com
+History       = https://www.bilibili.com/account/history
+Search        = https://search.bilibili.com/all?keyword={input} | Search Bilibili…
+Scroll Top    = js: window.scrollTo({top:0,behavior:'smooth'})
+
+[github.com]
+My Profile    = https://github.com/YOUR_USERNAME
+Pull Requests = https://github.com/pulls
+Issues        = https://github.com/issues
+New Repo      = https://github.com/new
+
+[youtube.com]
+Subscriptions = https://www.youtube.com/feed/subscriptions
+
+# ── Global ──────────────────────────────────────────────
+[*]
+Dashboard     = https://my-app.example.com
+Dark Mode     = js: document.documentElement.classList.toggle('dark')</pre>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

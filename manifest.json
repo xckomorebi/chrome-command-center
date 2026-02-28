@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Command Center",
+  "version": "1.0.0",
+  "description": "VS Code-like command palette. Press Cmd+Shift+P (Mac) or Ctrl+Shift+P (Win/Linux) on any page.",
+  "permissions": ["storage"],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Open Command Center Settings",
+    "default_icon": {
+      "16": "icons/icon.svg",
+      "48": "icons/icon.svg",
+      "128": "icons/icon.svg"
+    }
+  },
+  "icons": {
+    "16": "icons/icon.svg",
+    "48": "icons/icon.svg",
+    "128": "icons/icon.svg"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["default-commands.js", "dsl-parser.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
