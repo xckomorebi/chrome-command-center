@@ -3,7 +3,8 @@
   "name": "Command Center",
   "version": "1.0.0",
   "description": "VS Code-like command palette. Press Cmd+Shift+P (Mac) or Ctrl+Shift+P (Win/Linux) on any page.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["<all_urls>"],
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true

@@ -286,6 +286,7 @@
       this.selectedIdx   = 0;
       this.mode          = 'search'; // 'search' | 'input'
       this.pendingCmd    = null;
+      this.lastActiveElement = null; // focused element before palette opened
 
       // DOM refs
       this.host          = null;
@@ -445,6 +446,12 @@
 
     open() {
       this.isOpen = true;
+      // Remember what had focus before we steal it, so js: commands
+      // (e.g. insert-at-cursor) can target the right element.
+      this.lastActiveElement = (() => {
+        const el = document.activeElement;
+        return (el && el !== document.body && el !== document.documentElement) ? el : null;
+      })();
       this.mode = 'search';
       this.pendingCmd = null;
       this.backBtn.style.display = 'none';
@@ -551,7 +558,8 @@
       const cmd = this.filtered[this.selectedIdx];
       if (!cmd) return;
 
-      if (cmd.url && cmd.url.includes('{input}')) {
+      if ((cmd.url && cmd.url.includes('{input}')) ||
+          (cmd.code && cmd.code.includes('{input}'))) {
         this._enterInputMode(cmd);
       } else {
         this.close();
@@ -578,6 +586,10 @@
       }
 
       if (cmd.action === 'js') {
+        // Restore focus to the element that had it before the palette
+        // opened, so document.activeElement / insertText target it.
+        const el = this.lastActiveElement;
+        if (el && document.contains(el)) el.focus();
         try {
           // Replace {input} in JS code too
           let code = cmd.code;
@@ -587,7 +599,25 @@
           // Run in global scope
           (new Function(code))();
         } catch (err) {
-          console.error('[CommandCenter] JS command failed:', err);
+          // Pages with a CSP that blocks eval (no 'unsafe-eval') reject
+          // new Function. Fall back to chrome.scripting.executeScript,
+          // which runs in the page's MAIN world and bypasses page CSP.
+          const isEvalBlocked = err instanceof EvalError ||
+            /Content Security Policy|unsafe-eval/i.test(String(err && err.message));
+          if (isEvalBlocked) {
+            chrome.runtime.sendMessage(
+              { action: 'execJs', code: cmd.code, input: inputVal },
+              (resp) => {
+                if (chrome.runtime.lastError) {
+                  console.error('[CommandCenter] execJs failed:', chrome.runtime.lastError.message);
+                } else if (resp && !resp.ok) {
+                  console.error('[CommandCenter] execJs failed:', resp.error);
+                }
+              }
+            );
+          } else {
+            console.error('[CommandCenter] JS command failed:', err);
+          }
         }
       } else if (cmd.action === 'newtab') {
         window.open(url, '_blank');

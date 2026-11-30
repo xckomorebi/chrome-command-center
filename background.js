@@ -3,6 +3,37 @@ chrome.action.onClicked.addListener(() => {
   chrome.runtime.openOptionsPage();
 });
 
+// Execute a user js: command in the page's MAIN world.
+// Used as a fallback when the page CSP blocks eval/new Function in the
+// content script's isolated world (chrome.scripting bypasses page CSP).
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.action !== 'execJs') return;
+  const tabId = sender.tab && sender.tab.id;
+  if (!tabId) {
+    sendResponse({ ok: false, error: 'no tab id' });
+    return;
+  }
+  chrome.scripting.executeScript({
+    target: { tabId },
+    world: 'MAIN',
+    func: (code, input) => {
+      const src = input == null
+        ? code
+        : code.replace(/\{input\}/g, JSON.stringify(String(input)));
+      try {
+        (0, eval)(src); // indirect eval → global scope; MAIN world has no extension CSP
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: String(err) };
+      }
+    },
+    args: [msg.code, msg.input ?? null],
+  })
+    .then((results) => sendResponse((results && results[0] && results[0].result) || { ok: true }))
+    .catch((err) => sendResponse({ ok: false, error: String(err) }));
+  return true; // async sendResponse
+});
+
 // Set default DSL on first install
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'install') {
